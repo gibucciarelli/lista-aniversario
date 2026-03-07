@@ -595,15 +595,6 @@
       container.appendChild(chip);
     });
 
-    // Update selects
-    ['adult','kid'].forEach(type => {
-      const sel = document.getElementById(type + '-origin');
-      const current = sel.value;
-      sel.innerHTML = origins.map(o =>
-        `<option value="${esc(o.name)}">${o.name}</option>`
-      ).join('') || '<option value="">—</option>';
-      if (current && origins.find(o => o.name === current)) sel.value = current;
-    });
   }
 
   // ─── FILTERS ────────────────────────────────────────────────────────────────
