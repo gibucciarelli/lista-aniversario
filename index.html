@@ -501,7 +501,7 @@
   const p = getPayload();
   const slim = { d: p.data, o: (p.origins||[]).map(o=>({name:o.name,bg:o.bg,color:o.color})), e: p.event };
   const code = btoa(unescape(encodeURIComponent(JSON.stringify(slim))));
-  const appUrl = 'https://gibucciarelli.github.io/lista-aniversario/#import=' + code;
+  const appUrl = 'https://gibucciarelli.github.io/lista-aniversario/?import=' + code;
   const canvas = document.getElementById('qr-canvas');
   canvas.innerHTML = '<p style="color:#888;font-size:0.85rem;padding:20px">Gerando QR code...</p>';
   (async () => {
@@ -777,6 +777,21 @@
 
   // Limpa sync ID antigo (não funciona mais)
   localStorage.removeItem('la_sync_id');
+
+  // Auto-import from URL query param
+  localStorage.removeItem('la_sync_id');
+  (function() {
+    try {
+      var _code = new URLSearchParams(location.search).get('import');
+      if (_code) {
+        var _json = decodeURIComponent(escape(atob(_code)));
+        applyPayload(JSON.parse(_json));
+        history.replaceState(null, '', location.pathname);
+        document.getElementById('sync-label').textContent = 'Lista importada com sucesso ✓';
+        setTimeout(function(){ document.getElementById('sync-label').textContent = 'Lista salva neste dispositivo'; }, 4000);
+      }
+    } catch(e) {}
+  })();
 </script>
 </body>
 </html>
