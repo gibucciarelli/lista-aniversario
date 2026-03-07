@@ -635,14 +635,10 @@
     const origin = (activeFilter && activeFilter !== 'all')
       ? activeFilter
       : (origins.length > 0 ? origins[0].name : '');
-    if (type === 'adult') {
-      adults.push({ name, origin });
-    } else {
-      kids.push({ name, origin });
-    }
+    data[type].push({ name, origin });
     input.value = '';
     save();
-    render();
+    renderColumn(type);
   }
 
   function removeName(type, index) {
