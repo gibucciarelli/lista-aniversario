@@ -489,21 +489,27 @@
   }
   function applyPayload(payload) {
     if (!payload) return;
-    if (payload.data)    { data.adult = payload.data.adult||[]; data.kid = payload.data.kid||[]; }
-    if (payload.origins) { origins = payload.origins; }
-    if (payload.event != null) document.getElementById('eventName').value = payload.event;
+    // support both full format {data,origins,event} and slim {d,o,e}
+    const d = payload.data || payload.d;
+    const o = payload.origins || payload.o;
+    const e = payload.event != null ? payload.event : payload.e;
+    if (d) { data.adult = d.adult||[]; data.kid = d.kid||[]; }
+    if (o) { origins = o; }
+    if (e != null) document.getElementById('eventName').value = e;
     save(); renderOrigins(); renderFilters(); renderAll();
   }
   function showQR() {
-    const json = JSON.stringify(getPayload());
-    const code = btoa(unescape(encodeURIComponent(json)));
+    const p = getPayload();
+    // slim payload to fit in QR code
+    const slim = { d: p.data, o: (p.origins||[]).map(o=>({name:o.name,bg:o.bg,color:o.color})), e: p.event };
+    const code = btoa(unescape(encodeURIComponent(JSON.stringify(slim))));
     const url  = 'https://gibucciarelli.github.io/lista-aniversario/#import=' + code;
     const box  = document.getElementById('qr-box');
     box.style.display = box.style.display === 'none' ? 'block' : 'none';
     if (box.style.display === 'block') {
       const canvas = document.getElementById('qr-canvas');
       canvas.innerHTML = '';
-      new QRCode(canvas, {text: url, width: 220, height: 220});
+      new QRCode(canvas, {text: url, width: 240, height: 240, correctLevel: QRCode.CorrectLevel.L});
     }
   }
   function schedulePush() {}
