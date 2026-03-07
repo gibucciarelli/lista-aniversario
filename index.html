@@ -393,19 +393,11 @@
 <div class="sync-bar">
   <div class="sync-status">
     <div class="sync-dot ok" id="sync-dot"></div>
-    <span id="sync-label">Lista salva neste dispositivo</span>
+    <span id="sync-label">Conectando ao Firebase...</span>
   </div>
   <div class="sync-actions">
-    <button class="sync-btn primary" onclick="showQR()">📱 Enviar para celular</button>
-  </div>
-  <div id="qr-box" style="display:none; margin-top:12px; background:#f3f0ff; border-radius:12px; padding:16px;">
-        <p style="font-size:0.9rem; color:#555; margin-bottom:8px;">Cole este link no <strong>WhatsApp</strong> ou <strong>iMessage</strong> para você mesma e abra no celular:</p>
-        <textarea id="share-link" readonly onclick="this.select()" style="width:100%;padding:8px;border-radius:8px;border:1px solid #c4b5fd;font-size:0.72rem;color:#555;height:56px;resize:none;background:#fff;font-family:monospace"></textarea>
-        <p id="share-msg" style="font-size:0.85rem;margin-top:6px;font-weight:600"></p>
-        <p style="font-size:0.78rem;color:#888;margin-top:4px;">Ao abrir o link no celular, a lista vai carregar automaticamente 🎉</p>
-        <button class="sync-btn secondary" onclick="document.getElementById('qr-box').style.display='none'" style="margin-top:8px;">Fechar</button>
       </div>
-</div>
+  </div>
   </div>
 </div>
 
@@ -470,7 +462,9 @@
   <button class="btn btn-clear" onclick="clearAll()">🗑️ Limpar tudo</button>
 </div>
 
-<script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+  <script>
   // ─── PALETTE ────────────────────────────────────────────────────────────────
   const PALETTE = [
     { bg: '#ede9fe', color: '#6d28d9' },
@@ -526,11 +520,25 @@
     { name: 'Trabalho', ...PALETTE[4] },
   ];
 
-  function save() {
-    localStorage.setItem('la_data',    JSON.stringify(data));
-    localStorage.setItem('la_origins', JSON.stringify(origins));
-    localStorage.setItem('la_event',   document.getElementById('eventName').value);
-  }
+      // Firebase Realtime Database
+    const _fbConfig = {
+      apiKey: "AIzaSyBTyh1QuQHnABmxJpUbB-9OaaKfWiDM8uo",
+      authDomain: "lista-aniversario-af210.firebaseapp.com",
+      databaseURL: "https://lista-aniversario-af210-default-rtdb.firebaseio.com",
+      projectId: "lista-aniversario-af210",
+      storageBucket: "lista-aniversario-af210.firebasestorage.app",
+      messagingSenderId: "342932630780",
+      appId: "1:342932630780:web:652c3111516650d73dfb79"
+    };
+    firebase.initializeApp(_fbConfig);
+    const guestRef = firebase.database().ref('lista');
+
+    function save() {
+      const p = getPayload();
+      guestRef.set(p);
+      document.getElementById('sync-label').textContent = 'Sincronizando...';
+    }
+
 
   function loadSaved() {
     try {
@@ -775,22 +783,14 @@
   renderAll();
 
   // Limpa sync ID antigo (não funciona mais)
-  localStorage.removeItem('la_sync_id');
-
-  // Auto-import from URL query param
-  localStorage.removeItem('la_sync_id');
-  (function() {
-    try {
-      var _code = new URLSearchParams(location.search).get('import');
-      if (_code) {
-        var _json = decodeURIComponent(escape(atob(_code)));
-        applyPayload(JSON.parse(_json));
-        history.replaceState(null, '', location.pathname);
-        document.getElementById('sync-label').textContent = 'Lista importada com sucesso ✓';
-        setTimeout(function(){ document.getElementById('sync-label').textContent = 'Lista salva neste dispositivo'; }, 4000);
+      // Sincronização em tempo real com Firebase
+    guestRef.on('value', function(snapshot) {
+      var data = snapshot.val();
+      if (data) {
+        applyPayload(data);
+        document.getElementById('sync-label').textContent = 'Sincronizado ✓';
       }
-    } catch(e) {}
-  })();
-</script>
+    });
+  </script></script>
 </body>
 </html>
