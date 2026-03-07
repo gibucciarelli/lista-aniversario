@@ -392,21 +392,25 @@
 <!-- SYNC BAR -->
 <div class="sync-bar">
   <div class="sync-status">
-    <div class="sync-dot" id="sync-dot"></div>
-    <span id="sync-label">Configurando sync...</span>
-  </div>
-  <div class="sync-code-box" id="sync-code-box" style="display:none">
-    Código: <span id="sync-code-display">—</span>
-    <button onclick="copyCode()" title="Copiar código">📋</button>
+    <div class="sync-dot ok" id="sync-dot"></div>
+    <span id="sync-label">Lista salva neste dispositivo</span>
   </div>
   <div class="sync-actions">
-    <button class="sync-btn primary" onclick="syncNow()" id="sync-now-btn">🔄 Sincronizar</button>
-    <button class="sync-btn secondary" onclick="toggleConnect()">📱 Conectar outro dispositivo</button>
+    <button class="sync-btn primary" onclick="exportCode()">📤 Exportar lista</button>
+    <button class="sync-btn secondary" onclick="toggleImport()">📥 Importar lista</button>
   </div>
   <div class="sync-connect-row" id="sync-connect-row">
-    <input type="text" id="sync-code-input" placeholder="Cole o código aqui..." maxlength="24"/>
-    <button class="sync-btn primary" onclick="connectCode()">Conectar</button>
-    <button class="sync-btn secondary" onclick="toggleConnect()">Cancelar</button>
+    <input type="text" id="sync-code-input" placeholder="Cole o código exportado aqui..."/>
+    <button class="sync-btn primary" onclick="importCode()">Importar</button>
+    <button class="sync-btn secondary" onclick="toggleImport()">Cancelar</button>
+  </div>
+  <div id="export-box" style="display:none; margin-top:10px; background:#f3f0ff; border-radius:10px; padding:10px 14px; font-size:0.8rem;">
+    <strong>Código da sua lista:</strong><br>
+    <textarea id="export-text" rows="3" readonly style="width:100%;margin-top:6px;font-size:0.75rem;border-radius:6px;border:1px solid #d8b4fe;padding:6px;resize:none;background:white;"></textarea>
+    <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;">
+      <button class="sync-btn primary" onclick="copyExport()">📋 Copiar código</button>
+      <span style="color:#666;font-size:0.78rem;align-self:center;">Cole no outro dispositivo em "Importar lista"</span>
+    </div>
   </div>
 </div>
 
@@ -484,38 +488,7 @@
     { bg: '#f3f4f6', color: '#374151' },
   ];
 
-  // ─── CLOUD SYNC (jsonblob.com) ──────────────────────────────────────────────
-  const BLOB_API = 'https://jsonblob.com/api/jsonBlob';
-  let syncId = localStorage.getItem('la_sync_id') || null;
-  let syncTimer = null;
-  let pendingSync = false;
-
-  function setSyncUI(state, msg) {
-    const dot   = document.getElementById('sync-dot');
-    const label = document.getElementById('sync-label');
-    dot.className = 'sync-dot ' + (state === 'ok' ? 'ok' : state === 'err' ? 'err' : 'loading');
-    label.textContent = msg;
-  }
-
-  function showCode(id) {
-    const box = document.getElementById('sync-code-box');
-    const display = document.getElementById('sync-code-display');
-    box.style.display = 'flex';
-    display.textContent = id;
-  }
-
-  function copyCode() {
-    const code = document.getElementById('sync-code-display').textContent;
-    navigator.clipboard?.writeText(code).catch(() => {});
-    const btn = document.querySelector('#sync-code-box button');
-    btn.textContent = '✅'; setTimeout(() => btn.textContent = '📋', 1500);
-  }
-
-  function toggleConnect() {
-    const row = document.getElementById('sync-connect-row');
-    row.classList.toggle('visible');
-    if (row.classList.contains('visible')) document.getElementById('sync-code-input').focus();
-  }
+  // ─── EXPORTAR / IMPORTAR LISTA ──────────────────────────────────────────────
 
   function getPayload() {
     return { data, origins, event: document.getElementById('eventName').value };
@@ -530,74 +503,51 @@
     renderOrigins(); renderFilters(); renderAll();
   }
 
-  async function createBlob() {
-    setSyncUI('loading', 'Criando sync...');
-    try {
-      const r = await fetch(BLOB_API, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
-        body: JSON.stringify(getPayload())
-      });
-      const loc = r.headers.get('Location') || '';
-      const id  = loc.split('/').pop();
-      if (!id) throw new Error('no id');
-      syncId = id;
-      localStorage.setItem('la_sync_id', id);
-      showCode(id);
-      setSyncUI('ok', 'Sync ativo ✓');
-    } catch(e) {
-      setSyncUI('err', 'Sync offline — lista salva localmente');
+  function exportCode() {
+    const json = JSON.stringify(getPayload());
+    const code = btoa(unescape(encodeURIComponent(json)));
+    document.getElementById('export-text').value = code;
+    const box = document.getElementById('export-box');
+    box.style.display = box.style.display === 'none' ? 'block' : 'none';
+    document.getElementById('sync-connect-row').classList.remove('visible');
+  }
+
+  function copyExport() {
+    const text = document.getElementById('export-text');
+    text.select();
+    navigator.clipboard?.writeText(text.value).catch(() => {});
+    const btn = event.target;
+    btn.textContent = '✅ Copiado!';
+    setTimeout(() => btn.textContent = '📋 Copiar código', 2000);
+  }
+
+  function toggleImport() {
+    const row = document.getElementById('sync-connect-row');
+    row.classList.toggle('visible');
+    if (row.classList.contains('visible')) {
+      document.getElementById('sync-code-input').focus();
+      document.getElementById('export-box').style.display = 'none';
     }
   }
 
-  async function pushBlob() {
-    if (!syncId) return;
-    try {
-      await fetch(`${BLOB_API}/${syncId}`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(getPayload())
-      });
-      setSyncUI('ok', 'Sincronizado ✓ ' + new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}));
-    } catch(e) {
-      setSyncUI('err', 'Erro ao sincronizar');
-    }
-  }
-
-  async function pullBlob(id) {
-    setSyncUI('loading', 'Buscando dados...');
-    try {
-      const r = await fetch(`${BLOB_API}/${id}`, { headers: { Accept: 'application/json' } });
-      if (!r.ok) throw new Error('not found');
-      const payload = await r.json();
-      applyPayload(payload);
-      syncId = id;
-      localStorage.setItem('la_sync_id', id);
-      showCode(id);
-      setSyncUI('ok', 'Conectado e sincronizado ✓');
-    } catch(e) {
-      setSyncUI('err', 'Código não encontrado');
-    }
-  }
-
-  async function syncNow() {
-    if (!syncId) { await createBlob(); return; }
-    await pushBlob();
-  }
-
-  async function connectCode() {
+  function importCode() {
     const input = document.getElementById('sync-code-input');
     const code  = input.value.trim();
     if (!code) return;
-    await pullBlob(code);
-    input.value = '';
-    toggleConnect();
+    try {
+      const json = decodeURIComponent(escape(atob(code)));
+      const payload = JSON.parse(json);
+      applyPayload(payload);
+      input.value = '';
+      document.getElementById('sync-connect-row').classList.remove('visible');
+      document.getElementById('sync-label').textContent = 'Lista importada com sucesso ✓';
+      setTimeout(() => document.getElementById('sync-label').textContent = 'Lista salva neste dispositivo', 3000);
+    } catch(e) {
+      alert('Código inválido. Verifique e tente novamente.');
+    }
   }
 
-  function schedulePush() {
-    clearTimeout(syncTimer);
-    syncTimer = setTimeout(() => { if (syncId) pushBlob(); }, 2000);
-  }
+  function schedulePush() { /* sync é manual */ }
 
   // ─── PERSISTÊNCIA ───────────────────────────────────────────────────────────
   const DEFAULT_ORIGINS = [
@@ -855,13 +805,8 @@
   renderFilters();
   renderAll();
 
-  // Inicializa cloud sync
-  if (syncId) {
-    showCode(syncId);
-    pullBlob(syncId); // carrega dados mais recentes da nuvem ao abrir
-  } else {
-    createBlob(); // cria sync automaticamente na primeira vez
-  }
+  // Limpa sync ID antigo (não funciona mais)
+  localStorage.removeItem('la_sync_id');
 </script>
 </body>
 </html>
