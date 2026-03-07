@@ -429,8 +429,7 @@
     <h2>👨‍👩‍👧 Adultos <span class="count-badge" id="adults-count">0</span></h2>
     <div class="add-row">
       <input type="text" id="adult-input" placeholder="Nome..."/>
-      <select class="origin-select" id="adult-origin"></select>
-      <button onclick="addName('adult')" title="Adicionar">＋</button>
+            <button onclick="addName('adult')" title="Adicionar">＋</button>
     </div>
     <ul class="name-list" id="adult-list"></ul>
     <p class="empty-msg" id="adult-empty">Nenhum adulto adicionado ainda.</p>
@@ -440,8 +439,7 @@
     <h2>🧒 Crianças <span class="count-badge" id="kids-count">0</span></h2>
     <div class="add-row">
       <input type="text" id="kid-input" placeholder="Nome..."/>
-      <select class="origin-select" id="kid-origin"></select>
-      <button onclick="addName('kid')" title="Adicionar">＋</button>
+            <button onclick="addName('kid')" title="Adicionar">＋</button>
     </div>
     <ul class="name-list" id="kid-list"></ul>
     <p class="empty-msg" id="kid-empty">Nenhuma criança adicionada ainda.</p>
@@ -639,15 +637,21 @@
 
   // ─── NAMES ──────────────────────────────────────────────────────────────────
   function addName(type) {
-    const input  = document.getElementById(type === 'adult' ? 'adult-input' : 'kid-input');
-    const selEl  = document.getElementById(type === 'adult' ? 'adult-origin' : 'kid-origin');
-    const name   = input.value.trim();
+    const input = document.getElementById(type + '-input');
+    const name = input.value.trim();
     if (!name) return;
-    data[type].push({ name, origin: selEl.value || '' });
+    // Use active filter as origin; fallback to first origin if showing all
+    const origin = (activeFilter && activeFilter !== 'all')
+      ? activeFilter
+      : (origins.length > 0 ? origins[0].name : '');
+    if (type === 'adult') {
+      adults.push({ name, origin });
+    } else {
+      kids.push({ name, origin });
+    }
     input.value = '';
-    input.focus();
-    save(); schedulePush();
-    renderColumn(type);
+    save();
+    render();
   }
 
   function removeName(type, index) {
