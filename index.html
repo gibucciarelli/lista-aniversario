@@ -783,14 +783,21 @@
   renderAll();
 
   // Limpa sync ID antigo (não funciona mais)
-      // Sincronização em tempo real com Firebase
+          // Sincronização em tempo real com Firebase
     guestRef.on('value', function(snapshot) {
       var data = snapshot.val();
       if (data) {
         applyPayload(data);
         document.getElementById('sync-label').textContent = 'Sincronizado ✓';
+      } else {
+        // Firebase vazio - migrar dados do localStorage se existirem
+        var lsData = localStorage.getItem('la_data');
+        if (lsData) {
+          save();
+          document.getElementById('sync-label').textContent = 'Dados salvos na nuvem ✓';
+        } else {
+          document.getElementById('sync-label').textContent = 'Sincronizado ✓';
+        }
       }
     });
-  </script></script>
-</body>
-</html>
+  </script>
