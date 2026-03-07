@@ -494,18 +494,29 @@
     save(); renderOrigins(); renderFilters(); renderAll();
   }
   function showQR() {
-    const p = getPayload();
-    const slim = { d: p.data, o: (p.origins||[]).map(o=>({name:o.name,bg:o.bg,color:o.color})), e: p.event };
-    const code = btoa(unescape(encodeURIComponent(JSON.stringify(slim))));
-    const appUrl = 'https://gibucciarelli.github.io/lista-aniversario/#import=' + code;
-    const qrUrl  = 'https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=' + encodeURIComponent(appUrl);
-    const box = document.getElementById('qr-box');
-    box.style.display = box.style.display === 'none' ? 'block' : 'none';
-    if (box.style.display === 'block') {
-      document.getElementById('qr-canvas').innerHTML =
-        '<img src="' + qrUrl + '" width="220" height="220" style="border-radius:6px"/>';
-    }
-  }
+  const box = document.getElementById('qr-box');
+  const isVisible = box.style.display !== 'none';
+  box.style.display = isVisible ? 'none' : 'block';
+  if (isVisible) return;
+  const p = getPayload();
+  const slim = { d: p.data, o: (p.origins||[]).map(o=>({name:o.name,bg:o.bg,color:o.color})), e: p.event };
+  const code = btoa(unescape(encodeURIComponent(JSON.stringify(slim))));
+  const appUrl = 'https://gibucciarelli.github.io/lista-aniversario/#import=' + code;
+  const canvas = document.getElementById('qr-canvas');
+  canvas.innerHTML = '<p style="color:#888;font-size:0.85rem;padding:20px">Gerando QR code...</p>';
+  (async () => {
+    let qrData = appUrl;
+    try {
+      const r = await fetch('https://is.gd/create.php?format=json&url=' + encodeURIComponent(appUrl));
+      if (r.ok) {
+        const j = await r.json();
+        if (j && j.shorturl) qrData = j.shorturl;
+      }
+    } catch(e) {}
+    const size = qrData === appUrl ? 500 : 260;
+    canvas.innerHTML = '<img src="https://api.qrserver.com/v1/create-qr-code/?size=' + size + 'x' + size + '&data=' + encodeURIComponent(qrData) + '" width="' + size + '" height="' + size + '" style="border-radius:6px;max-width:100%"/>';
+  })();
+}
   function schedulePush() {}
 
   // ─── PERSISTÊNCIA ───────────────────────────────────────────────────────────
