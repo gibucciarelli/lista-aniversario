@@ -398,12 +398,13 @@
   <div class="sync-actions">
     <button class="sync-btn primary" onclick="showQR()">📱 Enviar para celular</button>
   </div>
-  <div id="qr-box" style="display:none; margin-top:12px; text-align:center; background:#f3f0ff; border-radius:12px; padding:16px;">
-    <p style="font-size:0.85rem; color:#555; margin-bottom:10px;">Aponte a câmera do celular para o QR Code:</p>
-    <div id="qr-canvas" style="display:inline-block; background:white; padding:10px; border-radius:8px;"></div>
-    <p style="font-size:0.78rem; color:#888; margin-top:10px;">O app vai abrir no celular já com sua lista 🎉</p>
-    <button class="sync-btn secondary" onclick="document.getElementById('qr-box').style.display='none'" style="margin-top:8px;">Fechar</button>
-  </div>
+  <div id="qr-box" style="display:none; margin-top:12px; background:#f3f0ff; border-radius:12px; padding:16px;">
+        <p style="font-size:0.9rem; color:#555; margin-bottom:8px;">Cole este link no <strong>WhatsApp</strong> ou <strong>iMessage</strong> para você mesma e abra no celular:</p>
+        <textarea id="share-link" readonly onclick="this.select()" style="width:100%;padding:8px;border-radius:8px;border:1px solid #c4b5fd;font-size:0.72rem;color:#555;height:56px;resize:none;background:#fff;font-family:monospace"></textarea>
+        <p id="share-msg" style="font-size:0.85rem;margin-top:6px;font-weight:600"></p>
+        <p style="font-size:0.78rem;color:#888;margin-top:4px;">Ao abrir o link no celular, a lista vai carregar automaticamente 🎉</p>
+        <button class="sync-btn secondary" onclick="document.getElementById('qr-box').style.display='none'" style="margin-top:8px;">Fechar</button>
+      </div>
 </div>
   </div>
 </div>
@@ -494,28 +495,26 @@
     save(); renderOrigins(); renderFilters(); renderAll();
   }
   function showQR() {
-  const box = document.getElementById('qr-box');
-  const isVisible = box.style.display !== 'none';
-  box.style.display = isVisible ? 'none' : 'block';
-  if (isVisible) return;
   const p = getPayload();
   const slim = { d: p.data, o: (p.origins||[]).map(o=>({name:o.name,bg:o.bg,color:o.color})), e: p.event };
   const code = btoa(unescape(encodeURIComponent(JSON.stringify(slim))));
   const appUrl = 'https://gibucciarelli.github.io/lista-aniversario/?import=' + code;
-  const canvas = document.getElementById('qr-canvas');
-  canvas.innerHTML = '<p style="color:#888;font-size:0.85rem;padding:20px">Gerando QR code...</p>';
-  (async () => {
-    let qrData = appUrl;
-    try {
-      const r = await fetch('https://is.gd/create.php?format=json&url=' + encodeURIComponent(appUrl));
-      if (r.ok) {
-        const j = await r.json();
-        if (j && j.shorturl) qrData = j.shorturl;
-      }
-    } catch(e) {}
-    const size = qrData === appUrl ? 500 : 260;
-    canvas.innerHTML = '<img src="https://api.qrserver.com/v1/create-qr-code/?size=' + size + 'x' + size + '&data=' + encodeURIComponent(qrData) + '" width="' + size + '" height="' + size + '" style="border-radius:6px;max-width:100%"/>';
-  })();
+  if (navigator.share) {
+    navigator.share({ title: 'Lista de Convidados', url: appUrl }).catch(()=>{});
+    return;
+  }
+  const box = document.getElementById('qr-box');
+  const isVisible = box.style.display !== 'none';
+  box.style.display = isVisible ? 'none' : 'block';
+  if (isVisible) return;
+  document.getElementById('share-link').value = appUrl;
+  navigator.clipboard.writeText(appUrl).then(() => {
+    document.getElementById('share-msg').textContent = '✓ Link copiado! Cole no WhatsApp ou iMessage para você mesma.';
+    document.getElementById('share-msg').style.color = '#16a34a';
+  }).catch(() => {
+    document.getElementById('share-msg').textContent = 'Selecione e copie o link acima, depois cole no WhatsApp para você mesma.';
+    document.getElementById('share-msg').style.color = '#7c3aed';
+  });
 }
   function schedulePush() {}
 
